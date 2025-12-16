@@ -2,20 +2,19 @@
 import tkinter as tk # Tkinter is the standard Python interface to the Tcl/Tk GUI toolkit
 from PIL import Image, ImageTk # Pillow (PIL) is used for image manipulation and handling
 import ctypes # Used to call functions from C shared libraries, specifically to handle DPI awareness on Windows
-import words_api # Custom module likely containing word logic (selecting word, validating guess)
+import words_api # Custom module likely containing word logic
 import settings as st # Custom module for handling the game settings window
-import os # Provides functions for interacting with the operating system (e.g., file paths)
+import os # Provides functions for interacting with the operating system
 import sqlite3 # Standard Python interface for SQLite database
 
 # Set process DPI awareness to 1 (System DPI awareness) on Windows.
-# This helps the GUI look correct on high-DPI displays.
 ctypes.windll.shcore.SetProcessDpiAwareness(1)
 
 
 class Wordle:
     # Class-level constants
-    FIRST_RIGHT = 10 # Constant that is not clearly used in the provided code
-    BG = "#171717" # Background color (dark grey/black)
+    FIRST_RIGHT = 10
+    BG = "#171717"
     MAX_SCORE = 12 # Maximum possible score for a single win (used in score calculation)
 
     def __init__(self):
@@ -69,7 +68,7 @@ class Wordle:
 
         # Setting button
         sett = tk.Button(top_frame, image=self.setting, command=self.open_setting, 
-                         bd=0, bg=self.BG, cursor="hand2", activebackground=self.BG)
+                            bd=0, bg=self.BG, cursor="hand2", activebackground=self.BG)
         sett.pack(side="right")
         sett.bind("<Enter>", self.on_hover) # Change image on mouse hover
         sett.bind("<Leave>", self.off_hover) # Change image back on mouse leave
@@ -121,8 +120,8 @@ class Wordle:
 
         # Dictionary to conceptually map letter ranges to row/frame (not explicitly used in the loop below)
         self.keypad_btn_pos = {0: [chr(i) for i in range(65, 71)], # A-F
-                               1: [chr(i) for i in range(71, 81)], # G-P
-                               2: [chr(i) for i in range(81, 91)]} # Q-Z
+                                1: [chr(i) for i in range(71, 81)], # G-P
+                                2: [chr(i) for i in range(81, 91)]} # Q-Z
 
         key_pad_color = "#ff7700" # Orange/amber color for keypad text
         index = 0
@@ -130,7 +129,7 @@ class Wordle:
             # Create letter buttons
             for _ in range(step):
                 b = tk.Button(f[index], text=chr(c), font="cambria 13 bold", bg=self.BG,
-                              fg=key_pad_color, cursor="hand2", padx=3)
+                                fg=key_pad_color, cursor="hand2", padx=3)
                 b.pack(side="left", padx=2)
                 self.keypad_buttons[i].append(b)
                 # Bind mouse click to key_press method, passing event and widget
@@ -144,7 +143,7 @@ class Wordle:
             if i == 0:
                 # Enter button
                 b = tk.Button(f[index], text="Enter", font="cambria 13 bold", bg=self.BG,
-                              fg=key_pad_color, cursor="hand2")
+                                fg=key_pad_color, cursor="hand2")
                 b.pack(side="left", padx=2)
                 b.bind("<Button-1>", lambda e: self.key_press(keyboard=e))
                 b.bind("<Enter>", lambda e: on_hover(e, "#575656"))
@@ -152,7 +151,7 @@ class Wordle:
             if i == 0:
                 # Backspace button
                 b = tk.Button(f[index], text="←", font="cambria 13 bold", bg=self.BG,
-                              fg=key_pad_color, cursor="hand2")
+                                fg=key_pad_color, cursor="hand2")
                 b.pack(side="left", padx=2)
                 b.bind("<Button-1>", lambda e: self.key_press(keyboard=e))
                 b.bind("<Enter>", lambda e: on_hover(e, "#575656"))
@@ -163,7 +162,7 @@ class Wordle:
 
         # Status bar at the bottom to display score
         self.status_bar = tk.Label(self.root, text=f"Score : {self.score}",font="cambria 10 bold",
-                                   anchor="w",padx=10,background="#242424",fg="white")
+                                    anchor="w",padx=10,background="#242424",fg="white")
         self.status_bar.pack(fill='x', side="bottom")
 
         # Bind all keyboard key releases to the key_press method for typing/control
@@ -195,7 +194,7 @@ class Wordle:
             for j in range(self.word_size): # word_size columns
                 # Create a button for a letter in the grid
                 b = tk.Button(self.button_frames[i], text="", fg="white", bd=2,
-                              font="lucida 18", bg=self.BG, width=3, height=1)
+                                font="lucida 18", bg=self.BG, width=3, height=1)
                 b.pack(side="left", padx=2)
 
                 row_btn.append(b)
@@ -253,6 +252,7 @@ class Wordle:
 
                 # Update the button's text and the guess string
                 self.buttons[self.current_B_row][self.current_b]["text"] = key_press['text']
+                self.buttons[self.current_B_row][self.current_b]['bg'] = "#3d3d3d"
                 self.guess += key_press['text']
                 self.current_b += 1
 
@@ -271,6 +271,15 @@ class Wordle:
         print("guess = ", self.guess)
         # Check if the guess is the correct length
         if len(self.guess) == self.word_size:
+            
+            # --- NEW VALIDITY CHECK ---
+            # Check if the word is in the dictionary (using the word_api module)
+            if not self.word_api.is_valid_word(self.guess):
+                self.show_not_valid_popup(self.guess)
+                # Important: return here to stop processing the guess
+                return 
+
+            # --- ORIGINAL LOGIC CONTINUES ONLY IF WORD IS VALID ---
             self.guess_count += 1
 
             # Check for a complete win (guess matches the target word)
@@ -416,7 +425,7 @@ class Wordle:
         # If lost, display the correct word
         if not self.won:
             right_word = tk.Label(popup, text=f"The word was {self.word_api.word}", font="cambria 15 bold",
-                                   fg="#14f41f", bg="black")
+                                    fg="#14f41f", bg="black")
             right_word.pack(pady=3)
 
         # Display current score and high score
@@ -428,7 +437,7 @@ class Wordle:
 
         # 'Okay' button to start a new game (calls reset)
         button = tk.Button(popup, text="Okay", font="lucida 12 bold", fg="#00d0ff", cursor="hand2",
-                           bg="#252525", padx=10, command=lambda: self.reset(popup))
+                            bg="#252525", padx=10, command=lambda: self.reset(popup))
         button.pack(pady=4)
 
         # Disable the main window while the popup is open
@@ -440,6 +449,42 @@ class Wordle:
 
         # Bind the close function to the window close protocol
         popup.protocol("WM_DELETE_WINDOW", close)
+        
+    # --- NEW METHOD ADDED FOR INVALID WORD WARNING ---
+    def show_not_valid_popup(self, guess):
+        popup = tk.Toplevel()
+        popup.title("Invalid Word")
+
+        # Calculate position to center the popup
+        x_co = int(self.width / 2 - (450 / 2)) + self.x_co
+        y_co = self.y_co + int(self.height / 2 - (150 / 2)) # Adjusted for smaller window
+        popup.geometry(f"450x150+{x_co}+{y_co}")
+        
+        popup.configure(background="black")
+        popup.wm_iconbitmap('images/icon.ico')
+        popup.focus_force()
+
+        # Disable the main window while the popup is open
+        self.root.attributes('-disabled', True)
+
+        # Message Label
+        status_label = tk.Label(popup, text=f"'{guess}' is not a valid word.", font="cambria 15 bold", fg="yellow", bg="black")
+        status_label.pack(pady=10)
+
+        # 'Okay' button to close the popup and re-enable the main window
+        # We use a lambda command to execute both closing the popup and re-enabling the main window
+        button = tk.Button(popup, text="Okay", font="lucida 12 bold", fg="#00d0ff", cursor="hand2",
+                            bg="#252525", padx=10, command=lambda: [popup.destroy(), self.root.attributes('-disabled', False), self.root.focus_get()])
+        button.pack(pady=4)
+
+        # Ensure the main window is re-enabled if the user clicks the 'X' button
+        def close():
+            self.root.attributes('-disabled', False)
+            self.root.focus_get()
+            popup.destroy()
+        
+        popup.protocol("WM_DELETE_WINDOW", close)
+    # --------------------------------------------------
 
     # Changes the background color of the corresponding letter button on the keypad
     def change_keypad_color(self, color, guess, on_hover_color=None, off_hover_color=None):

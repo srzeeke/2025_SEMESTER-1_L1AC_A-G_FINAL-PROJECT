@@ -5,7 +5,7 @@ class Words:
     # Initialize with the desired word length (size)
     def __init__(self, size):
         self.size = size
-        self.words_list = [] # List of all possible words for the current size
+        self.words_list = [] # List of all possible words (the entire dictionary)
         self.used_words = [] # List of words already used in the session
         self.word = "" # The target word for the current game
 
@@ -25,14 +25,22 @@ class Words:
             file_name = 'six_letters'
 
         # Open and read all lines from the corresponding word file
-        with open(f"word_files/{file_name}.txt", 'r') as file:
-            self.words_list = file.readlines()
+        # NOTE: Make sure your word_files folder and the correct text file exist!
+        try:
+            with open(f"word_files/{file_name}.txt", 'r') as file:
+                self.words_list = file.readlines()
+        except FileNotFoundError:
+            print(f"Error: Word file not found at word_files/{file_name}.txt")
+            self.words_list = []
+            return
 
-        # Clean up the list: remove newline characters (\n) from each word
-        self.words_list = [word.strip('\n') for word in self.words_list]
+        # Clean up the list: remove newline characters (\n) and convert all words to UPPERCASE
+        # This ensures consistency with the user input from main.py
+        self.words_list = [word.strip('\n').upper() for word in self.words_list]
 
     # Checks if a character (char) at a specific index (i) matches the target word's character
     def is_at_right_position(self, i, char):
+        # Comparison is case-sensitive and relies on the word being uppercase
         if self.word[i] == char:
             return True
         return False
@@ -43,19 +51,33 @@ class Words:
             return True
         return False
 
+    # *** NEW: Checks if the guess is a valid word from the dictionary ***
+    def is_valid_word(self, guess):
+        """Checks if the submitted guess is present in the loaded dictionary."""
+        # The guess is already guaranteed to be uppercase from main.py
+        return guess in self.words_list
+
     # Checks if the entire guess string is an exact match for the target word (a win)
     def is_valid_guess(self, guess):
+        """Checks if the guess matches the current target word."""
         if guess == self.word:
             return True
         return False
 
     # Selects a new target word randomly from the list, ensuring it hasn't been used yet
     def select_word(self):
-        self.word = random.choice(self.words_list).upper() # Pick a random word and convert to uppercase
+        if not self.words_list:
+            print("Cannot select word: Word list is empty.")
+            self.word = ""
+            return
+            
+        # Select a random word from the already-uppercased list
+        self.word = random.choice(self.words_list)
         
         # Keep picking if the word has already been used
         while self.word in self.used_words:
-            self.word = random.choice(self.words_list).upper()
+            # Re-select a random word
+            self.word = random.choice(self.words_list)
 
         self.used_words.append(self.word) # Add the new word to the used list
 
