@@ -1,0 +1,8 @@
+# Python IDE (e.g., PyCharm) project files
+/.idea
+# Python bytecode cache directory
+/__pycache__
+# The SQLite database file containing game settings and scores
+/settings.db
+# Virtual environment directory
+/venv
