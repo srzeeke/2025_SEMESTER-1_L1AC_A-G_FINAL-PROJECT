@@ -1,86 +1,119 @@
 import random
-
+import os
+import sys
 
 class Words:
-    # Initialize with the desired word length (size)
+    # Dictionary mapping word length to the corresponding file path
+    FILE_MAP = {
+        3: 'word_files/three_letters.txt',
+        4: 'word_files/four_letters.txt',
+        5: 'word_files/five_letters.txt',
+        6: 'word_files/six_letters.txt',
+    }
+    
     def __init__(self, size):
-        self.size = size
-        self.words_list = [] # List of all possible words (the entire dictionary)
-        self.used_words = [] # List of words already used in the session
-        self.word = "" # The target word for the current game
+        # The size the current game instance is set to (e.g., 5)
+        self.size = size  
+        # Store ALL word lists as a dictionary: {length: {word1, word2, ...}}
+        self.words_data = self.load_all_words() 
+        # Use a set for used words for faster checks across games/resets
+        self.used_words = set() 
+        self.word = "" 
 
-        self.load_words() # Load words from file
-        self.select_word() # Select the first target word
+        # Ensure the selected word size is supported
+        if self.size not in self.words_data or not self.words_data[self.size]:
+            print(f"FATAL ERROR: No words available for size {self.size}. Exiting.")
+            sys.exit(1)
+            
+        self.select_word()
 
-    # Loads the word list from a text file based on the specified word size
-    def load_words(self):
-        # Determine the correct filename based on self.size
-        if self.size == 3:
-            file_name = 'three_letters'
-        elif self.size == 4:
-            file_name = 'four_letters'
-        elif self.size == 5:
-            file_name = 'five_letters'
-        else: # Assumes size is 6
-            file_name = 'six_letters'
+    def load_all_words(self):
+        """Loads all word lists into a dictionary of sets for efficient lookup."""
+        words_data = {}
+        
+        for length, file_path in self.FILE_MAP.items():
+            try:
+                with open(file_path, 'r') as file:
+                    # Strip newlines, convert to UPPERCASE, and store as a set
+                    # Only include non-empty lines
+                    words = {word.strip().upper() for word in file.readlines() if word.strip()}
+                    words_data[length] = words
+            except FileNotFoundError:
+                print(f"Warning: Word file not found at {file_path}")
+                words_data[length] = set() # Initialize as an empty set on error
+                
+        return words_data
+    
+    # NEW FEATURE: Append Word
+    def append_word(self, new_word):
+        # Appends a new, valid word to the game's word list for its length and writes it back to the corresponding file for persistence.
+        new_word = new_word.strip().upper()
+        word_length = len(new_word)
+        file_path = self.FILE_MAP.get(word_length)
+        
+        # 1. Basic Validation
+        if file_path is None or not os.path.exists(file_path):
+            return False # Word length not supported or file is missing
 
-        # Open and read all lines from the corresponding word file
-        # NOTE: Make sure your word_files folder and the correct text file exist!
+        # 2. Check in-memory list
+        word_set = self.words_data.get(word_length, set())
+        if new_word in word_set:
+            return False # Already exists
+
+        # 3. Add the word to the in-memory set
+        word_set.add(new_word)
+        self.words_data[word_length] = word_set
+        
+        # 4. Persist the change
         try:
-            with open(f"word_files/{file_name}.txt", 'r') as file:
-                self.words_list = file.readlines()
-        except FileNotFoundError:
-            print(f"Error: Word file not found at word_files/{file_name}.txt")
-            self.words_list = []
-            return
-
-        # Clean up the list: remove newline characters (\n) and convert all words to UPPERCASE
-        # This ensures consistency with the user input from main.py
-        self.words_list = [word.strip('\n').upper() for word in self.words_list]
-
-    # Checks if a character (char) at a specific index (i) matches the target word's character
-    def is_at_right_position(self, i, char):
-        # Comparison is case-sensitive and relies on the word being uppercase
-        if self.word[i] == char:
+            # Use 'a' for append mode. Add a newline character before the word 
+            # to ensure it starts on a new line.
+            with open(file_path, 'a') as f:
+                f.write(f'\n{new_word}')
             return True
-        return False
-
-    # Checks if a character (char) is present anywhere in the target word
-    def is_in_word(self, char):
-        if char in self.word:
-            return True
-        return False
-
-    # *** NEW: Checks if the guess is a valid word from the dictionary ***
+        except IOError:
+            # If persistence fails, remove the word from memory to keep state consistent
+            self.words_data.get(word_length, set()).discard(new_word) 
+            return False
+            
     def is_valid_word(self, guess):
-        """Checks if the submitted guess is present in the loaded dictionary."""
-        # The guess is already guaranteed to be uppercase from main.py
-        return guess in self.words_list
+        """Checks if the submitted guess is present in the dictionary for the current size."""
+        current_dictionary = self.words_data.get(self.size, set())
+        return guess.upper() in current_dictionary
 
-    # Checks if the entire guess string is an exact match for the target word (a win)
     def is_valid_guess(self, guess):
-        """Checks if the guess matches the current target word."""
-        if guess == self.word:
-            return True
-        return False
+        """Checks if the guess is the target word."""
+        return guess.upper() == self.word
 
-    # Selects a new target word randomly from the list, ensuring it hasn't been used yet
     def select_word(self):
-        if not self.words_list:
-            print("Cannot select word: Word list is empty.")
+        """Selects a new target word randomly from the list for the current self.size."""
+        current_list = list(self.words_data.get(self.size, set()))
+        
+        if not current_list:
             self.word = ""
             return
-            
-        # Select a random word from the already-uppercased list
-        self.word = random.choice(self.words_list)
+
+        # Filter out words that have already been used in this session
+        available_words = [w for w in current_list if w not in self.used_words]
         
-        # Keep picking if the word has already been used
-        while self.word in self.used_words:
-            # Re-select a random word
-            self.word = random.choice(self.words_list)
+        if not available_words:
+            # If all words have been used, reset the used list
+            self.used_words.clear()
+            available_words = current_list
+            
+        self.word = random.choice(available_words)
+        self.used_words.add(self.word)
+        
+        return self.word
 
-        self.used_words.append(self.word) # Add the new word to the used list
+    def is_at_right_position(self, i, char):
+        """Checks if the character at index i matches the target word's character."""
+        return self.word[i] == char.upper()
 
-    # Utility function for debugging (not used in the game logic)
+    def is_in_word(self, char):
+        """Checks if a character is present anywhere in the target word."""
+        return char.upper() in self.word
+
     def display_right_word(self):
+        """Utility function for debugging."""
         print("Right word was : ", self.word)

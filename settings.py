@@ -1,7 +1,7 @@
-import tkinter as tk # Tkinter for GUI
-from PIL import Image, ImageTk # Pillow for image handling
-import sqlite3 # SQLite for database operations
-from tkinter import messagebox # Used for message boxes (though not used in provided code)
+import tkinter as tk
+from PIL import Image, ImageTk 
+import sqlite3 
+from tkinter import messagebox 
 
 
 class Settings:
@@ -25,20 +25,21 @@ class Settings:
 
         # Calculate position to center the settings window over the main window
         x_co = int(self.functions.width / 2 - (400 / 2)) + self.functions.x_co
-        y_co = self.functions.y_co + int(self.functions.height / 2 - (200 / 2))
+        # Increased Y offset and height (from 200 to 250) to accommodate the new button
+        y_co = self.functions.y_co + int(self.functions.height / 2 - (250 / 2)) 
 
         # Set size and configuration
-        self.window.geometry(f"400x200+{x_co}+{y_co}")
+        self.window.geometry(f"400x250+{x_co}+{y_co}")
         self.window.config(background=self.BG)
 
         # Load and resize increase/decrease icons
         increase = Image.open("images/increase.png")
         increase = increase.resize((40, 40), Image.Resampling.LANCZOS)
-        increase = ImageTk.PhotoImage(increase)
+        self.increase_img = ImageTk.PhotoImage(increase)
 
         decrease = Image.open("images/decrease.png")
         decrease = decrease.resize((40, 40), Image.Resampling.LANCZOS)
-        decrease = ImageTk.PhotoImage(decrease)
+        self.decrease_img = ImageTk.PhotoImage(decrease)
 
         # Variables to hold the current settings values (loaded from DB)
         self.length = self.high_score_value = None
@@ -51,10 +52,10 @@ class Settings:
         tk.Label(length_frame, text="Size", background=self.BG, font="cambria 15 bold", fg="#14f41f").grid(row=0,column=0, padx=12)
 
         # Decrease Length button
-        decrease_len_btn = tk.Button(length_frame, image=decrease, 
-                                     command=lambda: self.change_value(value="length",change="decrease")
-                                     ,background=self.BG,border=0,cursor="hand2")
-        decrease_len_btn.image = decrease
+        decrease_len_btn = tk.Button(length_frame, image=self.decrease_img, 
+                                        command=lambda: self.change_value(value="length",change="decrease"),
+                                        background=self.BG,border=0,cursor="hand2")
+        decrease_len_btn.image = self.decrease_img
         decrease_len_btn.grid(row=0, column=1)
         decrease_len_btn.bind("<Enter>", self.on_hover)
         decrease_len_btn.bind("<Leave>", self.off_hover)
@@ -64,10 +65,10 @@ class Settings:
         self.word_length.grid(row=0,column=2,padx=15)
 
         # Increase Length button
-        increase_len_btn = tk.Button(length_frame, image=increase, 
-                                     command=lambda: self.change_value(value="length",change="increase")
-                                     ,background=self.BG,border=0,cursor="hand2")
-        increase_len_btn.image = increase
+        increase_len_btn = tk.Button(length_frame, image=self.increase_img, 
+                                        command=lambda: self.change_value(value="length",change="increase"),
+                                        background=self.BG,border=0,cursor="hand2")
+        increase_len_btn.image = self.increase_img
         increase_len_btn.grid(row=0, column=3)
         increase_len_btn.bind("<Enter>", self.on_hover)
         increase_len_btn.bind("<Leave>", self.off_hover)
@@ -80,10 +81,10 @@ class Settings:
         tk.Label(score_frame, text="Score", background=self.BG, font="cambria 15 bold", fg="#14f41f").grid(row=0,column=0,padx=10)
 
         # Decrease Score button
-        decrease_score_btn = tk.Button(score_frame, image=decrease, 
-                                       command=lambda: self.change_value(value="score",change="decrease")
-                                       ,background=self.BG,border=0,cursor="hand2")
-        decrease_score_btn.image = decrease
+        decrease_score_btn = tk.Button(score_frame, image=self.decrease_img, 
+                                        command=lambda: self.change_value(value="score",change="decrease"),
+                                        background=self.BG,border=0,cursor="hand2")
+        decrease_score_btn.image = self.decrease_img
         decrease_score_btn.grid(row=0, column=1)
         decrease_score_btn.bind("<Enter>", self.on_hover)
         decrease_score_btn.bind("<Leave>", self.off_hover)
@@ -93,19 +94,28 @@ class Settings:
         self.high_score.grid(row=0,column=2,padx=15)
 
         # Increase Score button
-        increase_score_btn = tk.Button(score_frame, image=increase, 
-                                       command=lambda: self.change_value(value="score",change="increase")
-                                       ,background=self.BG,border=0,cursor="hand2")
-        increase_score_btn.image = increase
+        increase_score_btn = tk.Button(score_frame, image=self.increase_img, 
+                                        command=lambda: self.change_value(value="score",change="increase"),
+                                        background=self.BG,border=0,cursor="hand2")
+        increase_score_btn.image = self.increase_img
         increase_score_btn.grid(row=0, column=3)
         increase_score_btn.bind("<Enter>", self.on_hover)
         increase_score_btn.bind("<Leave>", self.off_hover)
 
         self.get_current_db() # Load current values from the database and display them
 
+        # --- NEW: Suggest Word Button ---
+        suggest_btn = tk.Button(self.window, text="Suggest New Word", 
+                                command=self.functions.show_append_word_popup, # Calls the new method in the Wordle class
+                                font="lucida 12 bold", bg="black", fg="#ff7700", cursor="hand2")
+        suggest_btn.pack(pady=5)
+        suggest_btn.bind("<Enter>", self.on_hover)
+        suggest_btn.bind("<Leave>", self.off_hover)
+
         # 'Change' button to save settings
-        self.change_word_length = tk.Button(self.window,text="Change",command=self.change_db,font="lucida 12 bold",bg="black",fg="sky blue",cursor="hand2")
-        self.change_word_length.pack(pady=15)
+        self.change_word_length = tk.Button(self.window,text="Change",command=self.change_db,
+                                            font="lucida 12 bold",bg="black",fg="sky blue",cursor="hand2")
+        self.change_word_length.pack(pady=10)
         self.change_word_length.bind("<Enter>", self.on_hover)
         self.change_word_length.bind("<Leave>", self.off_hover)
 
