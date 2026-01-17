@@ -1,4 +1,3 @@
 # All external python packages
-certifi==2022.5.18.1   # Certificate authority bundle
 charset-normalizer==2.0.12 # Character set detection
 Pillow==9.1.1 # Image processing library

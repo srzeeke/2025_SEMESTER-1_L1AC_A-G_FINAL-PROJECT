@@ -483,13 +483,8 @@ class Wordle:
         
         popup.protocol("WM_DELETE_WINDOW", close)
 
-    # --- APPEND WORD POPUP METHOD (MODIFIED) ---
+    # --- APPEND WORD POPUP METHOD ---
     def show_append_word_popup(self):
-        """
-        Displays a Toplevel window with a text entry box and button 
-        to allow the user to suggest and append a new word to the dictionary.
-        This version provides instant feedback on success/failure/validation.
-        """
         popup = tk.Toplevel(self.root)
         popup.title("Suggest New Word")
 
