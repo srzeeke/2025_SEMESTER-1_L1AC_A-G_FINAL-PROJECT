@@ -1,7 +1,4 @@
 # All external python packages
 certifi==2022.5.18.1   # Certificate authority bundle
 charset-normalizer==2.0.12 # Character set detection
-idna==3.3 # Internationalized Domain Names in Applications
 Pillow==9.1.1 # Image processing library
-requests==2.27.1 # Library for making HTTP requests
-urllib3==1.26.9 # HTTP client
